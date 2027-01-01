@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Meu Dia">
+<meta name="theme-color" content="#0f4c5c">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Meu Dia</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef3f3;--card:#fff;--tx:#10252b;--mut:#5c7278;--ac:#0f4c5c;--on:#fff;--hi:#e8a317;--ln:#d8e3e4}
+@media(prefers-color-scheme:dark){:root{--bg:#0b181c;--card:#15272d;--tx:#e8f1f2;--mut:#93aab0;--ac:#6cc3d5;--on:#08191e;--ln:#27424a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.4 -apple-system,sans-serif;padding:0 16px calc(env(safe-area-inset-bottom) + 160px)}
+main,#login{max-width:520px;margin:auto}
+#login{padding-top:18vh}
+header{background:linear-gradient(150deg,#0f4c5c,#16697a);color:#fff;margin:0 -16px 16px;padding:calc(env(safe-area-inset-top) + 16px) 20px 22px;border-radius:0 0 28px 28px}
+header div{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{font:800 1.6rem/1.2 ui-rounded,-apple-system,sans-serif;margin:0}
+header button{color:#fff;opacity:.75;background:none;padding:8px}
+header p{margin:10px 0 8px}
+progress{display:block;width:100%;height:10px;border:0;border-radius:9px;overflow:hidden;background:#ffffff33;-webkit-appearance:none;appearance:none}
+progress::-webkit-progress-bar{background:#ffffff33}
+progress::-webkit-progress-value{background:#e8a317;transition:width .3s}
+input,button{font:inherit;border:0;border-radius:12px;padding:12px;background:var(--card);color:var(--tx);min-width:0}
+button.p{background:var(--ac);color:var(--on);font-weight:700}
+button.g{background:none;color:var(--mut)}
+form{display:flex;flex-direction:column;gap:12px;margin:0}
+.seg{display:flex;gap:4px;background:var(--ln);padding:4px;border-radius:16px}
+.seg button,.dias button{flex:1;background:none;padding:9px 0;font-size:14px}
+.seg [aria-pressed=true]{background:var(--card);font-weight:700}
+.dias{display:flex;gap:4px}
+.dias button{background:var(--card);border:1px solid var(--ln)}
+.dias [aria-pressed=true]{background:var(--ac);color:var(--on);font-weight:700}
+.dias .h{box-shadow:inset 0 -4px var(--hi)}
+#semana{margin-top:16px}
+ul{list-style:none;padding:0}
+li{display:flex;align-items:center;background:var(--card);border-radius:16px;padding:6px 4px 6px 14px;margin-bottom:10px;border:1px solid var(--ln)}
+li label{flex:1;display:flex;gap:14px;align-items:center;padding:8px 0;overflow-wrap:anywhere;min-width:0}
+li input{appearance:none;-webkit-appearance:none;width:28px;height:28px;border-radius:50%;border:2px solid var(--ac);padding:0;margin:0;flex:none}
+li input:checked{background:var(--ac) content-box;padding:4px}
+small{display:block;color:var(--mut);font-size:13px}
+.f span{text-decoration:line-through;opacity:.55}
+.vazio{text-align:center;color:var(--mut);padding:32px 12px}
+#mais{position:fixed;right:20px;bottom:calc(env(safe-area-inset-bottom) + 84px);width:60px;height:60px;border-radius:50%;font-size:32px;line-height:1;padding:0;box-shadow:0 6px 18px #0005}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--ln);padding:8px 16px calc(env(safe-area-inset-bottom) + 8px);gap:8px}
+nav button{flex:1;color:var(--mut)}
+nav [aria-pressed=true]{background:var(--bg);color:var(--ac);font-weight:700}
+dialog{border:0;border-radius:24px 24px 0 0;background:var(--bg);color:var(--tx);width:100%;max-width:520px;margin:auto auto 0;padding:20px 16px calc(env(safe-area-inset-bottom) + 20px)}
+dialog::backdrop{background:#0008}
+#msg,#erro{color:var(--hi);text-align:center;margin:8px 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<p id="msg" role="status"></p>
+<section id="login" hidden>
+  <h1>Meu Dia</h1>
+  <form id="entrar">
+    <input id="email" type="email" placeholder="E-mail" autocomplete="username" required>
+    <input id="senha" type="password" placeholder="Senha" autocomplete="current-password" required>
+    <button class="p">Entrar</button>
+  </form>
+</section>
+<main id="app" hidden>
+  <header>
+    <div><h1 id="titulo"></h1><button id="sair">Sair</button></div>
+    <p id="resumo"></p><progress id="barra" max="1" value="0"></progress>
+  </header>
+  <div class="seg" id="filtro"></div>
+  <div class="dias" id="semana"></div>
+  <ul id="lista"></ul>
+  <button class="p" id="mais" aria-label="Adicionar">+</button>
+  <nav><button data-aba="hoje">Hoje</button><button data-aba="treino">Academia</button></nav>
+  <dialog id="folha">
+    <form id="novo">
+      <input id="texto" required>
+      <input id="detalhe" placeholder="Séries, repetições, carga">
+      <div class="seg" id="tipo"></div>
+      <div class="dias" id="repete"></div>
+      <p id="erro" role="alert"></p>
+      <button class="p">Adicionar</button>
+      <button type="button" class="g" id="fechar">Cancelar</button>
+    </form>
+  </dialog>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const aviso = t => $('msg').textContent = t || '';
+const hoje = () => new Date().toLocaleDateString('sv-SE'); // AAAA-MM-DD local
+let db, itens = [], aba = 'hoje', dia = new Date().getDay();
+
+function dataDeHoje() {
+  const d = new Date();
+  const semana = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'][d.getDay()];
+  const mes = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'][d.getMonth()];
+  return `${semana}, ${String(d.getDate()).padStart(2, '0')} de ${mes}`;
+}
+
+// Vira o dia mesmo com o app aberto ou voltando do segundo plano.
+let dataAtual = hoje();
+function virarDia() {
+  if (hoje() === dataAtual) return;
+  dataAtual = hoje(); dia = new Date().getDay();
+  if (db) desenhar();
+}
+setInterval(virarDia, 30000);
+document.addEventListener('visibilitychange', virarDia);
+
+function botao(texto, ativo, acao) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = texto; b.onclick = acao;
+  b.setAttribute('aria-pressed', ativo);
+  return b;
+}
+const NOMES = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+let filtro = 'pendentes', recorrente = false, marcados = new Set();
+
+const descreve = r => r.length === 7 ? 'Todos os dias' : r.map(d => NOMES[d]).join(', ');
+
+function desenharFolha() {
+  const t = aba === 'treino';
+  $('texto').placeholder = t ? 'Exercício' : 'O que precisa ser feito?';
+  $('detalhe').hidden = !t; $('tipo').hidden = t;
+  $('tipo').replaceChildren(
+    botao('Só uma vez', !recorrente, () => { recorrente = false; desenharFolha(); }),
+    botao('Recorrente', recorrente, () => { recorrente = true; desenharFolha(); }));
+  $('repete').hidden = t || !recorrente;
+  $('repete').replaceChildren(...NOMES.map((n, i) => botao(n, marcados.has(i), () => {
+    marcados.has(i) ? marcados.delete(i) : marcados.add(i); desenharFolha();
+  })));
+  $('erro').textContent = '';
+}
+
+function cartao(i, comCaixa) {
+  const feito = i.feito_em === hoje() || (!i.repetir && i.aba === 'hoje' && !!i.feito_em);
+  const li = document.createElement('li'), l = document.createElement('label'),
+    c = document.createElement('input'), s = document.createElement('span'), x = document.createElement('button');
+  li.className = comCaixa && feito ? 'f' : '';
+  c.type = 'checkbox'; c.checked = feito; c.hidden = c.disabled = !comCaixa;
+  c.onchange = () => salvar(db.from('itens').update({ feito_em: c.checked ? hoje() : null }).eq('id', i.id));
+  s.textContent = i.texto;
+  let info = i.detalhe || (i.repetir ? '↻ ' + descreve(i.repetir) : '');
+  if (filtro === 'concluidas' && i.aba === 'hoje' && i.feito_em !== hoje()) info = 'Feita em ' + i.feito_em.split('-').reverse().join('/');
+  if (info) { const d = document.createElement('small'); d.textContent = info; s.append(d); }
+  x.className = 'g'; x.textContent = '✕'; x.setAttribute('aria-label', 'Apagar');
+  x.onclick = () => {
+    if (x.textContent === '✕') { x.textContent = 'Apagar?'; setTimeout(() => x.textContent = '✕', 3000); }
+    else salvar(db.from('itens').delete().eq('id', i.id));
+  };
+  l.append(c, s); li.append(l, x);
+  return li;
+}
+
+function desenhar() {
+  const t = aba === 'treino', agora = new Date().getDay();
+  const doDia = itens.filter(i => i.aba === aba && (t ? i.dia === dia : !i.repetir || i.repetir.includes(agora)));
+  const pendentes = doDia.filter(i => t ? i.feito_em !== hoje() : !i.feito_em || (i.repetir && i.feito_em !== hoje()));
+  const feitas = doDia.filter(i => !pendentes.includes(i));
+  const feitasHoje = feitas.filter(i => i.feito_em === hoje()).length;
+  const total = pendentes.length + (t ? feitas.length : feitasHoje);
+  $('titulo').textContent = t ? 'Academia' : dataDeHoje();
+  $('resumo').textContent = total ? `${feitasHoje} de ${total} concluídas` : 'Nada planejado por enquanto';
+  $('barra').value = total ? feitasHoje / total : 0;
+  $('filtro').hidden = t; $('semana').hidden = !t;
+  $('filtro').replaceChildren(...[['pendentes', `Pendentes (${pendentes.length})`], ['concluidas', 'Concluídas'], ['rotina', 'Rotina']]
+    .map(([id, n]) => botao(n, filtro === id, () => { filtro = id; desenhar(); })));
+  $('semana').replaceChildren(...NOMES.map((n, i) => {
+    const b = botao(n, i === dia, () => { dia = i; desenhar(); });
+    if (i === agora) b.className = 'h';
+    return b;
+  }));
+  document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-pressed', b.dataset.aba === aba));
+  const vis = t ? doDia
+    : filtro === 'pendentes' ? pendentes
+    : filtro === 'concluidas' ? feitas.sort((a, b) => b.feito_em.localeCompare(a.feito_em))
+    : itens.filter(i => i.aba === 'hoje' && i.repetir);
+  $('lista').replaceChildren(...vis.map(i => cartao(i, t || filtro !== 'rotina')));
+  if (!vis.length) {
+    const v = document.createElement('li'); v.className = 'vazio';
+    v.textContent = t ? 'Nenhum exercício neste dia. Toque em + para adicionar.'
+      : { pendentes: 'Tudo em dia. Toque em + para criar uma demanda.', concluidas: 'Nada concluído ainda.', rotina: 'Nenhuma demanda recorrente.' }[filtro];
+    $('lista').append(v);
+  }
+}
+
+async function carregar() {
+  const { data, error } = await db.from('itens').select('*').order('criado_em');
+  aviso(error && 'Não foi possível carregar: ' + error.message);
+  if (!error) itens = data;
+  desenhar();
+}
+
+async function salvar(operacao) {
+  const { error } = await operacao;
+  await carregar();
+  if (error) aviso('Não foi salvo: ' + error.message);
+  return !error;
+}
+
+function iniciar() {
+  if (!window.supabase) return aviso('Sem conexão. Abra de novo com internet.');
+  if (!SUPABASE_URL.startsWith('https://')) return aviso('Falta preencher o arquivo config.js.');
+  db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  db.auth.onAuthStateChange((_, sessao) => {
+    $('login').hidden = !!sessao; $('app').hidden = !sessao;
+    if (sessao) setTimeout(carregar); else itens = [];
+  });
+  $('entrar').onsubmit = async e => {
+    e.preventDefault();
+    const { error } = await db.auth.signInWithPassword({ email: $('email').value, password: $('senha').value });
+    aviso(error && 'Não foi possível entrar: ' + error.message);
+  };
+  $('mais').onclick = () => {
+    recorrente = false; marcados = new Set([0,1,2,3,4,5,6]);
+    $('novo').reset(); desenharFolha(); $('folha').showModal();
+  };
+  $('fechar').onclick = () => $('folha').close();
+  $('novo').onsubmit = async e => {
+    e.preventDefault();
+    const t = aba === 'treino';
+    if (!t && recorrente && !marcados.size) return $('erro').textContent = 'Escolha pelo menos um dia.';
+    const item = { aba, texto: $('texto').value.trim(), detalhe: t ? $('detalhe').value.trim() : null, dia: t ? dia : null };
+    if (!t && recorrente) item.repetir = [...marcados].sort();
+    if (await salvar(db.from('itens').insert(item))) { filtro = 'pendentes'; $('folha').close(); desenhar(); }
+    else $('erro').textContent = $('msg').textContent;
+  };
+  $('sair').onclick = () => db.auth.signOut();
+  document.querySelectorAll('nav button').forEach(b => b.onclick = () => { aba = b.dataset.aba; desenhar(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('app').hidden) carregar(); });
+}
+iniciar();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
